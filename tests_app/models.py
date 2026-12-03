@@ -14,6 +14,8 @@ class Test(models.Model):
     slug = models.SlugField(unique=True, max_length=220)
     description = models.TextField("Описание", blank=True)
     certificate_background = models.ImageField("Фон грамоты (необязательно)", upload_to="certificates/", blank=True)
+    starts_at = models.DateTimeField("Начало прохождения", null=True, blank=True)
+    ends_at = models.DateTimeField("Окончание прохождения", null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tests")
     created_at = models.DateTimeField(auto_now_add=True)
 

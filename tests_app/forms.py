@@ -5,8 +5,27 @@ from .models import Test
 class TestForm(forms.ModelForm):
     class Meta:
         model = Test
-        fields = ["title", "description", "certificate_background"]
-        widgets = {"description": forms.Textarea(attrs={"rows": 3})}
+        fields = ["title", "description", "starts_at", "ends_at", "certificate_background"]
+        widgets = {
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+            "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["starts_at"].required = False
+        self.fields["ends_at"].required = False
+        self.fields["starts_at"].input_formats = ["%Y-%m-%dT%H:%M"]
+        self.fields["ends_at"].input_formats = ["%Y-%m-%dT%H:%M"]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        starts_at = cleaned_data.get("starts_at")
+        ends_at = cleaned_data.get("ends_at")
+        if starts_at and ends_at and ends_at <= starts_at:
+            raise forms.ValidationError("Время окончания должно быть позже времени начала.")
+        return cleaned_data
 
 class QuestionJSONForm(forms.Form):
     questions_json = forms.CharField(label="Вопросы в формате JSON", widget=forms.Textarea(attrs={"rows": 18, "class": "code-input"}))
