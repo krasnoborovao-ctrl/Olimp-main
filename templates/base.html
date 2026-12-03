@@ -1,0 +1,4 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}Олимп — тесты и грамоты{% endblock %}</title><link rel="stylesheet" href="/static/site.css"><link rel="stylesheet" href="/static/question-builder.css"></head>
+<body><header class="topbar"><a class="brand" href="{% url 'home' %}">Олимп<span>.</span></a><nav>{% if user.is_authenticated %}<a href="{% url 'dashboard' %}">Кабинет</a><a href="/admin/">Админка</a><form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="link-button">Выйти</button></form>{% else %}<a href="{% url 'login' %}">Вход учителя</a>{% endif %}</nav></header>
+<main class="container">{% if messages %}{% for message in messages %}<div class="notice">{{ message }}</div>{% endfor %}{% endif %}{% block content %}{% endblock %}</main><footer>Олимп · Платформа для учебных соревнований</footer></body></html>
