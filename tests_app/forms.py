@@ -12,7 +12,7 @@ from .models import Test
 class TestForm(forms.ModelForm):
     class Meta:
         model = Test
-        fields = ["title", "description", "starts_at", "ends_at", "certificate_background"]
+        fields = ["title", "organizer_institution", "description", "starts_at", "ends_at", "certificate_background"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3}),
             "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
@@ -33,8 +33,6 @@ class TestForm(forms.ModelForm):
         except (ZoneInfoNotFoundError, ValueError):
             teacher_timezone = ZoneInfo(settings.TIME_ZONE)
 
-        # datetime-local values have no offset; interpret the original wall-clock
-        # strings in the teacher's browser timezone rather than the server timezone.
         for name in ("starts_at", "ends_at"):
             raw_value = self.data.get(name, "").strip()
             if raw_value:
@@ -42,7 +40,6 @@ class TestForm(forms.ModelForm):
                     local_value = datetime.strptime(raw_value, "%Y-%m-%dT%H:%M")
                     cleaned_data[name] = timezone.make_aware(local_value, teacher_timezone)
                 except ValueError:
-                    # The normal field validation reports malformed input.
                     pass
 
         starts_at = cleaned_data.get("starts_at")

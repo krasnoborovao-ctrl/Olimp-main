@@ -9,10 +9,14 @@ def access_code():
     alphabet = string.ascii_uppercase + string.digits
     return "".join(secrets.choice(alphabet) for _ in range(8))
 
+
 class Test(models.Model):
     title = models.CharField("Название теста", max_length=200)
     slug = models.SlugField(unique=True, max_length=220)
     description = models.TextField("Описание", blank=True)
+    organizer_institution = models.CharField(
+        "Учебное заведение, проводящее олимпиаду", max_length=250, blank=True, default=""
+    )
     certificate_background = models.ImageField("Фон грамоты (необязательно)", upload_to="certificates/", blank=True)
     starts_at = models.DateTimeField("Начало прохождения", null=True, blank=True)
     ends_at = models.DateTimeField("Окончание прохождения", null=True, blank=True)
@@ -33,6 +37,7 @@ class Test(models.Model):
     def __str__(self):
         return self.title
 
+
 class Candidate(models.Model):
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="candidates")
     full_name = models.CharField("ФИО студента", max_length=200)
@@ -49,12 +54,18 @@ class Candidate(models.Model):
     def __str__(self):
         return f"{self.full_name} — {self.test.title}"
 
+
 class Question(models.Model):
     SHORT = "short"
     SINGLE = "single"
     MULTIPLE = "multiple"
     MATCHING = "matching"
-    ANSWER_TYPES = [(SHORT, "Вписать ответ"), (SINGLE, "Выбрать один вариант"), (MULTIPLE, "Выбрать несколько вариантов"), (MATCHING, "Сопоставление")]
+    ANSWER_TYPES = [
+        (SHORT, "Вписать ответ"),
+        (SINGLE, "Выбрать один вариант"),
+        (MULTIPLE, "Выбрать несколько вариантов"),
+        (MATCHING, "Сопоставить элементы"),
+    ]
     MEDIA_TYPES = [("none", "Нет"), ("audio", "Аудио"), ("video", "Видео")]
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="questions")
     prompt = models.TextField("Вопрос")
@@ -74,6 +85,7 @@ class Question(models.Model):
 
     def __str__(self):
         return self.prompt[:80]
+
 
 class Submission(models.Model):
     candidate = models.OneToOneField(Candidate, on_delete=models.CASCADE, related_name="submission")
