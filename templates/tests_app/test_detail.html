@@ -14,8 +14,8 @@
     {% if test.starts_at %}<p>Начало: <strong>{{ test.starts_at|date:'d.m.Y H:i' }}</strong></p>{% endif %}
     {% if test.ends_at %}<p>Окончание: <strong>{{ test.ends_at|date:'d.m.Y H:i' }}</strong></p>{% endif %}
   {% else %}<p>Расписание не задано — тест доступен без ограничения по времени.</p>{% endif %}
-  <p>Часовой пояс: {{ TIME_ZONE|default:'Europe/Moscow' }}</p>
-  <p><a href="{% url 'create_test' %}">Чтобы изменить время, откройте редактирование теста.</a></p>
+  <p>Часовой пояс: Москва (Europe/Moscow)</p>
+  <p><a class="button secondary" href="{% url 'edit_schedule' test.slug %}">Настроить дату и время</a></p>
   <code class="share-link">{{ request.scheme }}://{{ request.get_host }}{% url 'take_test' test.slug %}</code>
 </section>
 <div class="columns">

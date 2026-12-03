@@ -1,10 +1,11 @@
 from django.urls import path
-from . import views
+from . import views, schedule_views
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("teacher/", views.dashboard, name="dashboard"),
     path("teacher/tests/new/", views.create_test, name="create_test"),
+    path("teacher/tests/<str:slug>/schedule/", schedule_views.edit_schedule, name="edit_schedule"),
     path("teacher/tests/<str:slug>/questions/", views.edit_questions, name="edit_questions"),
     path("teacher/tests/<str:slug>/questions/<int:question_id>/delete/", views.delete_question, name="delete_question"),
     path("teacher/tests/<str:slug>/delete/", views.delete_test, name="delete_test"),

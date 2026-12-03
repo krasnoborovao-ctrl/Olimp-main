@@ -2,6 +2,7 @@ import json
 from django import forms
 from .models import Test
 
+
 class TestForm(forms.ModelForm):
     class Meta:
         model = Test
@@ -14,10 +15,9 @@ class TestForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["starts_at"].required = False
-        self.fields["ends_at"].required = False
-        self.fields["starts_at"].input_formats = ["%Y-%m-%dT%H:%M"]
-        self.fields["ends_at"].input_formats = ["%Y-%m-%dT%H:%M"]
+        for name in ("starts_at", "ends_at"):
+            self.fields[name].required = False
+            self.fields[name].input_formats = ["%Y-%m-%dT%H:%M"]
 
     def clean(self):
         cleaned_data = super().clean()
@@ -26,6 +26,7 @@ class TestForm(forms.ModelForm):
         if starts_at and ends_at and ends_at <= starts_at:
             raise forms.ValidationError("Время окончания должно быть позже времени начала.")
         return cleaned_data
+
 
 class QuestionJSONForm(forms.Form):
     questions_json = forms.CharField(label="Вопросы в формате JSON", widget=forms.Textarea(attrs={"rows": 18, "class": "code-input"}))
@@ -50,6 +51,7 @@ class QuestionJSONForm(forms.Form):
             if "answer" not in item:
                 raise forms.ValidationError(f"Вопрос {i}: укажите answer.")
         return data
+
 
 class CandidateForm(forms.Form):
     full_name = forms.CharField(label="ФИО студента", max_length=200)
