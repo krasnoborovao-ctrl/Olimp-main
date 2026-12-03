@@ -55,8 +55,8 @@ def edit_questions(request, slug):
             options = [line.strip() for line in request.POST.get("options", "").splitlines() if line.strip()]
             field = "correct_single" if answer_type == Question.SINGLE else "correct_multiple"
             answers = [line.strip() for line in request.POST.get(field, "").splitlines() if line.strip()]
-            if len(options) < 2:
-                errors.append("Добавьте минимум два варианта ответа.")
+            if not options:
+                errors.append("Добавьте минимум один вариант ответа.")
             if not answers or any(answer not in options for answer in answers):
                 errors.append("Укажите правильный ответ точно как в списке вариантов.")
             elif answer_type == Question.SINGLE and len(answers) != 1:
@@ -148,11 +148,12 @@ def export_results(request, slug):
     response["Content-Disposition"] = f'attachment; filename="results-{test.slug}.csv"'
     response.write("\ufeff")
     writer = csv.writer(response, delimiter=";")
-    writer.writerow(["ФИО", "Учебное заведение", "ФИО наставника", "Ключ доступа", "Баллы", "Максимум", "Процент", "Место", "Дата прохождения"])
+    writer.writerow(["ФИО", "Учебное заведение", "ФИО наставника", "Ключ доступа", "Баллы", "Максимум", "Процент", "Место", "Диплом"])
     submissions = list(Submission.objects.filter(candidate__test=test).select_related("candidate").order_by("-score", "completed_at"))
     for sub in submissions:
         rank = 1 + sum(1 for other in submissions if other.score > sub.score)
-        writer.writerow([sub.candidate.full_name, sub.candidate.institution, sub.candidate.mentor_name, sub.candidate.access_code, sub.score, sub.max_score, sub.percentage, rank if rank <= 3 else "Участник", sub.completed_at.strftime("%d.%m.%Y %H:%M")])
+        award = {1: "Диплом I степени", 2: "Диплом II степени", 3: "Диплом III степени"}.get(rank, "Сертификат участника")
+        writer.writerow([sub.candidate.full_name, sub.candidate.institution, sub.candidate.mentor_name, sub.candidate.access_code, sub.score, sub.max_score, sub.percentage, rank if rank <= 3 else "", award])
     return response
 
 
