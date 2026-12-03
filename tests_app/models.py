@@ -1,7 +1,7 @@
-from django.db import models
-from django.conf import settings
 import secrets
 import string
+from django.conf import settings
+from django.db import models
 from django.utils.text import slugify
 
 
@@ -9,14 +9,11 @@ def access_code():
     alphabet = string.ascii_uppercase + string.digits
     return "".join(secrets.choice(alphabet) for _ in range(8))
 
-
 class Test(models.Model):
     title = models.CharField("Название теста", max_length=200)
     slug = models.SlugField(unique=True, max_length=220)
     description = models.TextField("Описание", blank=True)
     certificate_background = models.ImageField("Фон грамоты (необязательно)", upload_to="certificates/", blank=True)
-    starts_at = models.DateTimeField("Дата и время начала", null=True, blank=True)
-    ends_at = models.DateTimeField("Дата и время окончания", null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tests")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -31,22 +28,8 @@ class Test(models.Model):
             self.slug = f"{base}-{secrets.token_hex(3)}"
         super().save(*args, **kwargs)
 
-    def is_accepting_submissions(self, now):
-        if self.starts_at and now < self.starts_at:
-            return False
-        if self.ends_at and now > self.ends_at:
-            return False
-        return True
-
-    def all_candidates_completed(self):
-        candidates_count = self.candidates.count()
-        if candidates_count == 0:
-            return False
-        return self.candidates.filter(submission__isnull=False).count() == candidates_count
-
     def __str__(self):
         return self.title
-
 
 class Candidate(models.Model):
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="candidates")
@@ -64,13 +47,12 @@ class Candidate(models.Model):
     def __str__(self):
         return f"{self.full_name} — {self.test.title}"
 
-
 class Question(models.Model):
     SHORT = "short"
     SINGLE = "single"
     MULTIPLE = "multiple"
     MATCHING = "matching"
-    ANSWER_TYPES = [(SHORT, "Вписать ответ"), (SINGLE, "Выбрать один вариант"), (MULTIPLE, "Выбрать несколько вариантов"), (MATCHING, "Сопоставить пары")]
+    ANSWER_TYPES = [(SHORT, "Вписать ответ"), (SINGLE, "Выбрать один вариант"), (MULTIPLE, "Выбрать несколько вариантов"), (MATCHING, "Сопоставление")]
     MEDIA_TYPES = [("none", "Нет"), ("audio", "Аудио"), ("video", "Видео")]
     test = models.ForeignKey(Test, on_delete=models.CASCADE, related_name="questions")
     prompt = models.TextField("Вопрос")
@@ -90,7 +72,6 @@ class Question(models.Model):
 
     def __str__(self):
         return self.prompt[:80]
-
 
 class Submission(models.Model):
     candidate = models.OneToOneField(Candidate, on_delete=models.CASCADE, related_name="submission")
