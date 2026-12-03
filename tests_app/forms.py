@@ -1,5 +1,11 @@
 import json
+from datetime import datetime
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from django import forms
+from django.conf import settings
+from django.utils import timezone
+
 from .models import Test
 
 
@@ -21,6 +27,24 @@ class TestForm(forms.ModelForm):
 
     def clean(self):
         cleaned_data = super().clean()
+        timezone_name = self.data.get("timezone_name", "").strip()
+        try:
+            teacher_timezone = ZoneInfo(timezone_name) if timezone_name else ZoneInfo(settings.TIME_ZONE)
+        except (ZoneInfoNotFoundError, ValueError):
+            teacher_timezone = ZoneInfo(settings.TIME_ZONE)
+
+        # datetime-local values have no offset; interpret the original wall-clock
+        # strings in the teacher's browser timezone rather than the server timezone.
+        for name in ("starts_at", "ends_at"):
+            raw_value = self.data.get(name, "").strip()
+            if raw_value:
+                try:
+                    local_value = datetime.strptime(raw_value, "%Y-%m-%dT%H:%M")
+                    cleaned_data[name] = timezone.make_aware(local_value, teacher_timezone)
+                except ValueError:
+                    # The normal field validation reports malformed input.
+                    pass
+
         starts_at = cleaned_data.get("starts_at")
         ends_at = cleaned_data.get("ends_at")
         if starts_at and ends_at and ends_at <= starts_at:
