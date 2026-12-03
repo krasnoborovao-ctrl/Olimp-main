@@ -1,10 +1,13 @@
 import csv
 import re
 from urllib.parse import parse_qs, urlparse
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
 from .forms import CandidateForm, TestForm
 from .models import Candidate, Question, Submission, Test
 
@@ -14,10 +17,12 @@ def home(request):
         return redirect("dashboard")
     return render(request, "tests_app/home.html")
 
+
 @login_required
 def dashboard(request):
     tests = Test.objects.filter(created_by=request.user).prefetch_related("questions", "candidates__submission")
     return render(request, "tests_app/dashboard.html", {"tests": tests})
+
 
 @login_required
 def create_test(request):
@@ -32,6 +37,7 @@ def create_test(request):
     else:
         form = TestForm()
     return render(request, "tests_app/form.html", {"form": form, "title": "Новый тест", "submit": "Создать тест"})
+
 
 @login_required
 def edit_questions(request, slug):
@@ -106,6 +112,7 @@ def edit_questions(request, slug):
         "form_data": request.POST if request.method == "POST" else {},
     })
 
+
 @login_required
 def delete_question(request, slug, question_id):
     test = get_object_or_404(Test, slug=slug, created_by=request.user)
@@ -114,6 +121,7 @@ def delete_question(request, slug, question_id):
         question.delete()
         messages.success(request, "Вопрос удалён.")
     return redirect("edit_questions", slug=test.slug)
+
 
 @login_required
 def delete_test(request, slug):
@@ -125,11 +133,13 @@ def delete_test(request, slug):
         return redirect("dashboard")
     return render(request, "tests_app/confirm_delete_test.html", {"test": test})
 
+
 @login_required
 def test_detail(request, slug):
     test = get_object_or_404(Test, slug=slug, created_by=request.user)
     candidates = test.candidates.select_related("submission").all()
     return render(request, "tests_app/test_detail.html", {"test": test, "candidates": candidates, "candidate_form": CandidateForm()})
+
 
 @login_required
 def add_candidate(request, slug):
@@ -140,6 +150,7 @@ def add_candidate(request, slug):
             Candidate.objects.create(test=test, **form.cleaned_data)
             messages.success(request, "Участник добавлен. Передайте ему ссылку и ключ доступа.")
     return redirect("test_detail", slug=test.slug)
+
 
 @login_required
 def export_results(request, slug):
@@ -178,7 +189,7 @@ def video_embed_url(url):
             video_id = parsed.path.strip("/").split("/")[0]
             if re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
                 return f"https://www.youtube-nocookie.com/embed/{video_id}"
-        elif host == "vimeo.com" or host == "player.vimeo.com":
+        elif host in {"vimeo.com", "player.vimeo.com"}:
             match = re.search(r"\d{6,12}", parsed.path)
             if match:
                 return f"https://player.vimeo.com/video/{match.group(0)}"
@@ -195,8 +206,20 @@ def certificate(request, code):
     return render(request, "tests_app/certificate.html", {"candidate": candidate, "submission": submission, "rank": rank, "award": award})
 
 
+def test_availability_message(test, now=None):
+    """Return a user-facing reason when the test is outside its configured window."""
+    now = now or timezone.now()
+    if test.starts_at and now < test.starts_at:
+        return "Тест ещё не начался. Попробуйте снова после указанного времени начала."
+    if test.ends_at and now >= test.ends_at:
+        return "Время прохождения теста закончилось. Ответы больше не принимаются."
+    return ""
+
+
 def take_test(request, slug):
     test = get_object_or_404(Test.objects.prefetch_related("questions"), slug=slug)
+    availability_error = test_availability_message(test)
+
     if request.method == "POST" and "access_code" in request.POST:
         code = request.POST.get("access_code", "").strip().upper()
         candidate = Candidate.objects.filter(test=test, access_code=code).first()
@@ -205,6 +228,8 @@ def take_test(request, slug):
         existing = Submission.objects.filter(candidate=candidate).first()
         if existing:
             return redirect("certificate", code=code)
+        if availability_error:
+            return render(request, "tests_app/take_test.html", {"test": test, "error": availability_error})
         questions = list(test.questions.all())
         if not questions:
             return render(request, "tests_app/take_test.html", {"test": test, "error": "Учитель ещё не добавил вопросы в тест."})
@@ -212,6 +237,12 @@ def take_test(request, slug):
             for question in questions:
                 question.video_embed_url = video_embed_url(question.media_url) if question.media_type == "video" else ""
             return render(request, "tests_app/take_test.html", {"test": test, "candidate": candidate, "questions": questions})
+
+        # Re-check immediately before accepting answers; a student may have kept the form open past closing time.
+        availability_error = test_availability_message(test)
+        if availability_error:
+            return render(request, "tests_app/take_test.html", {"test": test, "error": availability_error})
+
         answers = {}
         score = 0
         max_score = 0
@@ -237,4 +268,5 @@ def take_test(request, slug):
                 score += question.points
         Submission.objects.create(candidate=candidate, answers=answers, score=score, max_score=max_score)
         return redirect("certificate", code=code)
-    return render(request, "tests_app/take_test.html", {"test": test})
+
+    return render(request, "tests_app/take_test.html", {"test": test, "error": availability_error})

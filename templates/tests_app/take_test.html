@@ -1,1 +1,47 @@
-{% extends 'base.html' %}{% block title %}{{ test.title }} · Прохождение теста{% endblock %}{% block content %}<div class="narrow"><div class="eyebrow">ОЛИМП · ТЕСТИРОВАНИЕ</div><h1>{{ test.title }}</h1><p>{{ test.description }}</p>{% if error %}<div class="error">{{ error }}</div>{% endif %}{% if questions %}<div class="notice">Участник: {{ candidate.full_name }}. После отправки ответы изменить нельзя.</div><form method="post" class="panel quiz">{% csrf_token %}<input type="hidden" name="access_code" value="{{ candidate.access_code }}"><input type="hidden" name="started" value="1">{% for question in questions %}<fieldset><legend>{{ forloop.counter }}. {{ question.prompt }} <small>({{ question.points }} б.)</small></legend>{% if question.media_url %}{% if question.media_type == 'audio' %}<audio controls preload="metadata" src="{{ question.media_url }}">Ваш браузер не поддерживает аудио.</audio>{% elif question.media_type == 'video' %}{% if question.video_embed_url %}<div class="video-frame"><iframe src="{{ question.video_embed_url }}" title="Видео к вопросу {{ forloop.counter }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div>{% else %}<video controls preload="metadata" playsinline class="media-player"><source src="{{ question.media_url }}">Ваш браузер не поддерживает видео. Проверьте, что ссылка ведёт на видеофайл.</video>{% endif %}{% endif %}{% endif %}{% if question.answer_type == 'short' %}<input name="q_{{ question.id }}" required placeholder="Введите ответ">{% elif question.answer_type == 'single' %}{% for option in question.options %}<label class="option"><input type="radio" name="q_{{ question.id }}" value="{{ option }}" required> <span>{{ option }}</span></label>{% endfor %}{% elif question.answer_type == 'multiple' %}{% for option in question.options %}<label class="option"><input type="checkbox" name="q_{{ question.id }}" value="{{ option }}"> <span>{{ option }}</span></label>{% endfor %}{% elif question.answer_type == 'matching' %}{% for left, right in question.pairs.items %}<label class="match-row">{{ left }} <span>→</span><input name="q_{{ question.id }}_{{ forloop.counter0 }}" required placeholder="Введите соответствие"></label>{% endfor %}{% endif %}</fieldset>{% endfor %}<button class="button">Завершить тест</button></form>{% else %}<form method="post" class="panel">{% csrf_token %}<label for="access_code">Ключ доступа</label><input id="access_code" name="access_code" required maxlength="8" autocomplete="one-time-code" placeholder="Например, A1B2C3D4"><button class="button">Начать тест</button></form>{% endif %}</div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ test.title }} · Прохождение теста{% endblock %}
+{% block content %}
+<div class="narrow">
+  <div class="eyebrow">ОЛИМП · ТЕСТИРОВАНИЕ</div>
+  <h1>{{ test.title }}</h1>
+  <p>{{ test.description }}</p>
+  {% if test.starts_at or test.ends_at %}
+    <section class="panel" aria-label="Расписание теста">
+      <h2>Время прохождения</h2>
+      {% if test.starts_at %}<p>Начало: {{ test.starts_at|date:'d.m.Y H:i' }}</p>{% endif %}
+      {% if test.ends_at %}<p>Окончание: {{ test.ends_at|date:'d.m.Y H:i' }}</p>{% endif %}
+    </section>
+  {% endif %}
+  {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+  {% if questions %}
+    <div class="notice">Участник: {{ candidate.full_name }}. После отправки ответы нельзя изменить.</div>
+    <form method="post" class="panel quiz">
+      {% csrf_token %}
+      <input type="hidden" name="access_code" value="{{ candidate.access_code }}">
+      <input type="hidden" name="started" value="1">
+      {% for question in questions %}
+        <fieldset>
+          <legend>{{ forloop.counter }}. {{ question.prompt }} <small>({{ question.points }} б.)</small></legend>
+          {% if question.media_url %}
+            {% if question.media_type == 'audio' %}<audio controls preload="metadata" src="{{ question.media_url }}">Браузер не поддерживает аудио.</audio>
+            {% elif question.media_type == 'video' and question.video_embed_url %}<div class="video-frame"><iframe src="{{ question.video_embed_url }}" title="Видео к вопросу {{ forloop.counter }}" loading="lazy" allowfullscreen></iframe></div>
+            {% elif question.media_type == 'video' %}<video controls preload="metadata" class="media-player"><source src="{{ question.media_url }}">Браузер не поддерживает видео.</video>{% endif %}
+          {% endif %}
+          {% if question.answer_type == 'short' %}<input name="q_{{ question.id }}" required placeholder="Введите ответ">
+          {% elif question.answer_type == 'single' %}{% for option in question.options %}<label class="option"><input type="radio" name="q_{{ question.id }}" value="{{ option }}" required> {{ option }}</label>{% endfor %}
+          {% elif question.answer_type == 'multiple' %}{% for option in question.options %}<label class="option"><input type="checkbox" name="q_{{ question.id }}" value="{{ option }}"> {{ option }}</label>{% endfor %}
+          {% elif question.answer_type == 'matching' %}{% for left, right in question.pairs.items %}<label class="match-row">{{ left }} <span>→</span><input name="q_{{ question.id }}_{{ forloop.counter0 }}" required placeholder="Соответствие"></label>{% endfor %}{% endif %}
+        </fieldset>
+      {% endfor %}
+      <button class="button" type="submit">Отправить ответы</button>
+    </form>
+  {% elif not error %}
+    <form method="post" class="panel">
+      {% csrf_token %}
+      <label for="access_code">Ключ доступа</label>
+      <input id="access_code" name="access_code" required maxlength="8" autocomplete="one-time-code" placeholder="Например, A1B2C3D4">
+      <button class="button" type="submit">Продолжить</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
