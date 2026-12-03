@@ -1,1 +1,26 @@
-{% extends 'base.html' %}{% block title %}Вход учителя · Олимп{% endblock %}{% block content %}<div class="narrow login"><div class="eyebrow">РАДЫ ВАС ВИДЕТЬ</div><h1>Вход учителя</h1><form method="post" class="panel">{% csrf_token %}{{ form.as_p }}{% if form.errors %}<p class="error">Неверное имя пользователя или пароль.</p>{% endif %}<button class="button">Войти</button></form><p class="muted">Первый вход: создайте учётную запись командой <code>python manage.py createsuperuser</code>.</p></div>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Вход учителя · Олимп{% endblock %}
+{% block content %}
+<div class="narrow login">
+  <div class="eyebrow">РАДЫ ВАС ВИДЕТЬ</div>
+  <h1>Вход для учителей</h1>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    <p><label for="id_username">Имя пользователя</label>{{ form.username }}{% for error in form.username.errors %}<span class="error">{{ error }}</span>{% endfor %}</p>
+    <p><label for="id_password">Пароль</label>{{ form.password }}{% for error in form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}</p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="button" type="submit">Войти</button>
+  </form>
+  <p>Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+  <section class="panel">
+    <h2>Войти через сервис</h2>
+    <p>Для входа через сервис администратор сайта должен настроить ключи OAuth.</p>
+    <div class="actions">
+      <a class="button secondary" href="{% url 'social:begin' 'yandex-oauth2' %}">Яндекс</a>
+      <a class="button secondary" href="{% url 'social:begin' 'mailru-oauth2' %}">Mail.ru</a>
+      <a class="button secondary" href="{% url 'social:begin' 'vk-oauth2' %}">VK</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

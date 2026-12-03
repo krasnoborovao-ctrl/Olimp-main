@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Регистрация учителя · Олимп{% endblock %}
+{% block content %}
+<div class="narrow login">
+  <div class="eyebrow">ПЛАТФОРМА ДЛЯ ПРЕПОДАВАТЕЛЕЙ</div>
+  <h1>Создать аккаунт учителя</h1>
+  <form method="post" class="panel">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="error" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+      <p><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{% for error in field.errors %}<span class="error">{{ error }}</span>{% endfor %}</p>
+    {% endfor %}
+    <button class="button" type="submit">Зарегистрироваться</button>
+  </form>
+  <p>Уже зарегистрированы? <a href="{% url 'login' %}">Войти</a></p>
+</div>
+{% endblock %}
