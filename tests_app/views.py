@@ -57,10 +57,28 @@ def edit_questions(request, slug):
         options = []
         pairs = {}
         correct_answer = ""
+
         if answer_type in {Question.SINGLE, Question.MULTIPLE}:
-            options = [line.strip() for line in request.POST.get("options", "").splitlines() if line.strip()]
+            option_fields = [
+                value for value in request.POST.getlist("options")
+                if value.strip()
+            ]
+            if answer_type == Question.SINGLE:
+                options_text = option_fields[0] if option_fields else ""
+            else:
+                options_text = option_fields[-1] if option_fields else ""
+
+            options = [
+                line.strip()
+                for line in options_text.splitlines()
+                if line.strip()
+            ]
             field = "correct_single" if answer_type == Question.SINGLE else "correct_multiple"
-            answers = [line.strip() for line in request.POST.get(field, "").splitlines() if line.strip()]
+            answers = [
+                line.strip()
+                for line in request.POST.get(field, "").splitlines()
+                if line.strip()
+            ]
             if not options:
                 errors.append("Добавьте минимум один вариант ответа.")
             if not answers or any(answer not in options for answer in answers):
@@ -69,6 +87,7 @@ def edit_questions(request, slug):
                 errors.append("Для вопроса с одним вариантом укажите ровно один правильный ответ.")
             else:
                 correct_answer = answers if answer_type == Question.MULTIPLE else answers[0]
+
         elif answer_type == Question.MATCHING:
             for line in request.POST.get("pairs", "").splitlines():
                 if "=" in line:
@@ -79,6 +98,7 @@ def edit_questions(request, slug):
                 errors.append("Добавьте минимум две пары в формате: элемент слева = соответствие справа.")
             else:
                 correct_answer = pairs
+
         elif answer_type == Question.SHORT:
             correct_answer = request.POST.get("correct_short", "").strip()
             if not correct_answer:
