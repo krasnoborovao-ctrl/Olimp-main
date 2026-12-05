@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views, schedule_views, assessment_views
+from . import views, schedule_views, assessment_views, question_edit_views
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -7,6 +7,7 @@ urlpatterns = [
     path("teacher/tests/new/", views.create_test, name="create_test"),
     path("teacher/tests/<str:slug>/schedule/", schedule_views.edit_schedule, name="edit_schedule"),
     path("teacher/tests/<str:slug>/questions/", views.edit_questions, name="edit_questions"),
+    path("teacher/tests/<str:slug>/questions/<int:question_id>/edit/", question_edit_views.edit_question, name="edit_question"),
     path("teacher/tests/<str:slug>/questions/<int:question_id>/delete/", views.delete_question, name="delete_question"),
     path("teacher/tests/<str:slug>/delete/", views.delete_test, name="delete_test"),
     path("teacher/tests/<str:slug>/", views.test_detail, name="test_detail"),

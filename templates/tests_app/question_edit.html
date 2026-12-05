@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Редактировать вопрос — {{ test.title }}{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">РЕДАКТИРОВАНИЕ ВОПРОСА</div>
+    <h1>{{ test.title }}</h1>
+    <p class="muted">Измените данные вопроса и сохраните их.</p>
+  </div>
+  <a class="button secondary" href="{% url 'edit_questions' test.slug %}">← К вопросам теста</a>
+</div>
+
+<section class="panel question-editor" id="question-editor">
+  <form method="post">
+    {% csrf_token %}
+    <div class="editor-fields">
+      <label for="answer_type">Тип вопроса</label>
+      <select name="answer_type" id="answer_type">
+        {% for value, label in answer_types %}
+          <option value="{{ value }}"{% if selected_type == value %} selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="prompt">Текст вопроса</label>
+      <textarea id="prompt" name="prompt" rows="3" required>{{ form_data.prompt|default:'' }}</textarea>
+
+      <div class="question-fields{% if selected_type != 'short' %} hidden{% endif %}" data-for="short">
+        <label for="correct-short">Правильный ответ</label>
+        <input id="correct-short" name="correct_short" value="{{ form_data.correct_short|default:'' }}">
+      </div>
+
+      <div class="question-fields{% if selected_type != 'single' %} hidden{% endif %}" data-for="single">
+        <label for="single-options">Варианты ответа (каждый с новой строки)</label>
+        <textarea id="single-options" name="options" rows="4">{{ form_data.options|default:'' }}</textarea>
+        <label for="single-answer">Правильный вариант (одна строка)</label>
+        <input id="single-answer" name="correct_single" value="{{ form_data.correct_single|default:'' }}">
+      </div>
+
+      <div class="question-fields{% if selected_type != 'multiple' %} hidden{% endif %}" data-for="multiple">
+        <label for="multi-options">Варианты ответа (каждый с новой строки)</label>
+        <textarea id="multi-options" name="options" rows="4">{{ form_data.options|default:'' }}</textarea>
+        <label for="multi-answer">Правильные варианты (каждый с новой строки)</label>
+        <textarea id="multi-answer" name="correct_multiple" rows="3">{{ form_data.correct_multiple|default:'' }}</textarea>
+      </div>
+
+      <div class="question-fields{% if selected_type != 'matching' %} hidden{% endif %}" data-for="matching">
+        <label for="pairs">Пары для сопоставления (строка: слева = справа)</label>
+        <textarea id="pairs" name="pairs" rows="5">{{ form_data.pairs|default:'' }}</textarea>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label for="media_type">Медиа к вопросу</label>
+          <select name="media_type" id="media_type">
+            <option value="none"{% if form_data.media_type == 'none' %} selected{% endif %}>Нет</option>
+            <option value="audio"{% if form_data.media_type == 'audio' %} selected{% endif %}>Аудио</option>
+            <option value="video"{% if form_data.media_type == 'video' %} selected{% endif %}>Видео</option>
+          </select>
+        </div>
+        <div>
+          <label for="media_url">Ссылка на аудио/видео (необязательно)</label>
+          <input type="url" name="media_url" id="media_url" value="{{ form_data.media_url|default:'' }}">
+        </div>
+        <div>
+          <label for="points">Баллы</label>
+          <input type="number" name="points" id="points" value="{{ form_data.points|default:'1' }}" min="1">
+        </div>
+      </div>
+
+      <button class="button" type="submit">Сохранить изменения</button>
+    </div>
+  </form>
+</section>
+
+<script>
+(function () {
+  const typeSelect = document.getElementById('answer_type');
+  const groups = [...document.querySelectorAll('.question-fields')];
+  function updateFields() {
+    groups.forEach(group => group.classList.toggle('hidden', group.dataset.for !== typeSelect.value));
+  }
+  typeSelect.addEventListener('change', updateFields);
+  updateFields();
+})();
+</script>
+{% endblock %}
