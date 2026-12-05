@@ -1,1 +1,22 @@
-{% extends 'base.html' %}{% block title %}{{ award }} · {{ candidate.full_name }}{% endblock %}{% block content %}<section class="certificate" {% if candidate.test.certificate_background %}style="background-image:linear-gradient(#fff9,#fff9),url('{{ candidate.test.certificate_background.url }}')"{% endif %}><div class="certificate-inner"><div class="eyebrow">{{ candidate.test.title }}</div><div class="laurel">✦</div><h1>{{ award }}</h1><p class="cert-intro">Настоящим подтверждается, что</p><h2>{{ candidate.full_name }}</h2><p>учащийся {{ candidate.institution }}{% if candidate.mentor_name %}, наставник {{ candidate.mentor_name }}{% endif %}</p><p>успешно принял(а) участие в тестировании</p><div class="cert-score">{{ submission.score }} <small>из</small> {{ submission.max_score }} баллов · {{ submission.percentage }}%</div>{% if rank %}<p class="place">Место: {{ rank }}</p>{% else %}<p class="place">Сертификат участника</p>{% endif %}<p class="cert-date">{{ submission.completed_at|date:'d E Y' }}</p><button class="button print-button" onclick="window.print()">Скачать / распечатать</button></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block title %}{{ award }} · {{ candidate.full_name }}{% endblock %}
+{% block content %}
+<section class="certificate" {% if candidate.test.certificate_background %}style="background-image: url('{{ candidate.test.certificate_background.url }}');"{% endif %}>
+  {% if candidate.test.organizer_institution %}
+    <header class="certificate-organizer" style="text-align:center; font-size:1.35rem; font-weight:700; margin-bottom:2rem;">
+      {{ candidate.test.organizer_institution }}
+    </header>
+  {% endif %}
+  <div class="eyebrow">ОЛИМПИАДА</div>
+  <h1>{{ award }}</h1>
+  <p>Настоящая грамота выдана</p>
+  <h2>{{ candidate.full_name }}</h2>
+  <p>за участие в олимпиаде «{{ candidate.test.title }}»</p>
+  <p>Результат: <strong>{{ submission.score }} из {{ submission.max_score }} баллов ({{ submission.percentage }}%)</strong></p>
+  {% if candidate.institution %}<p>Учебное заведение участника: {{ candidate.institution }}</p>{% endif %}
+  {% if candidate.mentor_name %}<p>Наставник: {{ candidate.mentor_name }}</p>{% endif %}
+  {% if rank %}<p>Место: <strong>{{ rank }}</strong></p>{% endif %}
+  <p>{{ submission.completed_at|date:'d.m.Y' }}</p>
+  <button class="button secondary" type="button" onclick="window.print()">Распечатать грамоту</button>
+</section>
+{% endblock %}

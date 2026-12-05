@@ -1,1 +1,35 @@
-{% extends 'base.html' %}{% block content %}<div class="page-heading"><div><div class="eyebrow">УПРАВЛЕНИЕ ТЕСТОМ</div><h1>{{ test.title }}</h1><p>{{ test.description }}</p></div><div class="actions"><a class="button secondary" href="{% url 'edit_questions' test.slug %}">Вопросы ({{ test.questions.count }})</a><a class="button secondary" href="{% url 'export_results' test.slug %}">Экспорт результатов CSV</a><a class="button danger" href="{% url 'delete_test' test.slug %}">Удалить тест</a></div></div><section class="panel"><h2>Ссылка для студентов</h2><p>Отправьте участникам ссылку и персональный ключ доступа.</p><code class="share-link">{{ request.scheme }}://{{ request.get_host }}{% url 'take_test' test.slug %}</code></section><div class="columns"><section class="panel"><h2>Добавить участника</h2><form method="post" action="{% url 'add_candidate' test.slug %}">{% csrf_token %}{{ candidate_form.as_p }}<button class="button">Добавить и создать ключ</button></form></section><section class="panel"><h2>Участники и результаты</h2><div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Учебное заведение</th><th>Наставник</th><th>Ключ</th><th>Результат</th></tr></thead><tbody>{% for candidate in candidates %}<tr><td>{{ candidate.full_name }}</td><td>{{ candidate.institution }}</td><td>{{ candidate.mentor_name|default:'—' }}</td><td><code>{{ candidate.access_code }}</code></td><td>{% if candidate.submission %}{{ candidate.submission.score }}/{{ candidate.submission.max_score }} ({{ candidate.submission.percentage }}%)<br><a href="{% url 'certificate' candidate.access_code %}">Грамота</a>{% else %}<span class="muted">Не проходил</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Участников пока нет.</td></tr>{% endfor %}</tbody></table></div></section></div>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">УПРАВЛЕНИЕ ТЕСТОМ</div><h1>{{ test.title }}</h1><p>{{ test.description }}</p></div>
+  <div class="actions">
+    <a class="button secondary" href="{% url 'edit_questions' test.slug %}">Вопросы ({{ test.questions.count }})</a>
+    <a class="button secondary" href="{% url 'export_results' test.slug %}">Скачать результаты CSV</a>
+    <a class="button danger" href="{% url 'delete_test' test.slug %}">Удалить тест</a>
+  </div>
+</div>
+<section class="panel">
+  <h2>Расписание прохождения</h2>
+  {% if test.starts_at or test.ends_at %}
+    {% if test.starts_at %}<p>Начало: <strong>{{ test.starts_at|date:'d.m.Y H:i' }}</strong></p>{% endif %}
+    {% if test.ends_at %}<p>Окончание: <strong>{{ test.ends_at|date:'d.m.Y H:i' }}</strong></p>{% endif %}
+  {% else %}<p>Расписание не задано — тест доступен без ограничения по времени.</p>{% endif %}
+  <p>Организатор олимпиады: <strong>{{ test.organizer_institution|default:'не указано' }}</strong></p>
+  <p>При создании расписания часовой пояс определяется автоматически по браузеру учителя.</p>
+  <p><a class="button secondary" href="{% url 'edit_schedule' test.slug %}">Настроить дату и время</a></p>
+  <code class="share-link">{{ request.scheme }}://{{ request.get_host }}{% url 'take_test' test.slug %}</code>
+</section>
+<div class="columns">
+  <section class="panel">
+    <h2>Добавить участника</h2>
+    <form method="post" action="{% url 'add_candidate' test.slug %}">{% csrf_token %}{{ candidate_form.as_p }}<button class="button" type="submit">Добавить участника</button></form>
+  </section>
+  <section class="panel">
+    <h2>Участники и результаты</h2>
+    <div class="table-wrap"><table><thead><tr><th>ФИО</th><th>Учебное заведение</th><th>Наставник</th><th>Ключ</th><th>Результат</th></tr></thead><tbody>
+    {% for candidate in candidates %}<tr><td>{{ candidate.full_name }}</td><td>{{ candidate.institution }}</td><td>{{ candidate.mentor_name|default:'—' }}</td><td><code>{{ candidate.access_code }}</code></td><td>{% if candidate.submission %}<a href="{% url 'certificate' candidate.access_code %}">Открыть грамоту</a>{% else %}Ожидает{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5">Участники пока не добавлены.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

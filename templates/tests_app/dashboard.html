@@ -1,1 +1,19 @@
-{% extends 'base.html' %}{% block title %}Кабинет учителя · Олимп{% endblock %}{% block content %}<div class="page-heading"><div><div class="eyebrow">КАБИНЕТ УЧИТЕЛЯ</div><h1>Ваши тесты</h1></div><a class="button" href="{% url 'create_test' %}">＋ Создать тест</a></div>{% if tests %}<div class="cards">{% for test in tests %}<article class="card"><div class="eyebrow">{{ test.created_at|date:'d.m.Y' }}</div><h2>{{ test.title }}</h2><p>{{ test.description|default:'Описание не добавлено'|truncatechars:120 }}</p><div class="stats"><span>{{ test.questions.count }} вопросов</span><span>{{ test.candidates.count }} участников</span></div><a class="button secondary" href="{% url 'test_detail' test.slug %}">Открыть тест →</a></article>{% endfor %}</div>{% else %}<div class="empty"><h2>Пока нет тестов</h2><p>Создайте тест и добавьте вопросы, участников и фон грамоты.</p><a class="button" href="{% url 'create_test' %}">Создать первый тест</a></div>{% endif %}{% endblock %}
+{% extends 'base.html' %}
+{% block title %}Кабинет учителя · Олимп{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">КАБИНЕТ УЧИТЕЛЯ</div><h1>Мои тесты</h1></div><a class="button" href="{% url 'create_test' %}">Создать тест</a></div>
+<div class="test-list">
+  {% for test in tests %}
+    <article class="panel">
+      <h2><a href="{% url 'test_detail' test.slug %}">{{ test.title }}</a></h2>
+      <p>{{ test.description }}</p>
+      <p>Вопросов: {{ test.questions.count }} · Участников: {{ test.candidates.count }}</p>
+      {% if test.starts_at or test.ends_at %}<p><strong>Расписание:</strong>
+        {% if test.starts_at %}с {{ test.starts_at|date:'d.m.Y H:i' }}{% endif %}
+        {% if test.ends_at %} по {{ test.ends_at|date:'d.m.Y H:i' }}{% endif %}
+      </p>{% else %}<p>Без ограничения по времени</p>{% endif %}
+      <a class="button secondary" href="{% url 'test_detail' test.slug %}">Управление тестом</a>
+    </article>
+  {% empty %}<p>Тестов пока нет. Создайте первый тест.</p>{% endfor %}
+</div>
+{% endblock %}
