@@ -57,7 +57,7 @@ LOGOUT_REDIRECT_URL = "home"
 
 AUTHENTICATION_BACKENDS = (
     "social_core.backends.yandex.YandexOAuth2",
-    "social_core.backends.mailru.MailRuOAuth2",
+    "social_core.backends.mailru.MailruOAuth2",
     "social_core.backends.vk.VKOAuth2",
     "django.contrib.auth.backends.ModelBackend",
 )
